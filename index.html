@@ -1,0 +1,1463 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#EEF2FA">
+<title>Дневник — Василиса</title>
+<style>
+:root{
+  --bg:#F6F7F9; --card:#FFFFFF; --text:#17181A; --muted:#8A909C;
+  --border:#E7ECF4; --border-blue:#DCE7F3; --row-alt:#F1F8FE;
+  --pill-bg:#E9ECF0; --pill-text:#2F6ED8; --blue:#2F7CF6; --yellow:#F7C948;
+  --nav-inactive:#6B7280; --nav-active:#17181A;
+  --shadow:0 4px 18px rgba(23,24,26,.05);
+  --shadow-card:0 4px 16px rgba(23,24,26,.06);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--text);
+  font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,Arial,sans-serif}
+body{min-height:100vh;display:flex;justify-content:center}
+.app{width:100%;max-width:480px;min-height:100vh;background:var(--bg);position:relative;
+  padding-bottom:calc(86px + env(safe-area-inset-bottom))}
+.app.subpage-open{padding-bottom:0}
+@media(min-width:520px){
+  body{background:#E9ECF2;padding:18px 0}
+  .app{border-radius:34px;overflow:hidden;box-shadow:0 18px 60px rgba(0,0,0,.16);
+    min-height:calc(100vh - 36px);margin:auto}
+}
+
+/* Скрытый режим просмотра */
+body.edit-off .edit-only{display:none !important}
+body.edit-off .grade-row,body.edit-off .schedule-card,body.edit-off .hw-card,
+body.edit-off .grade-cell,body.edit-off .subject-cell,body.edit-off [data-feed-grade],
+body.edit-off [data-feed-hw]{cursor:default !important}
+body.edit-off .grade-row:active,body.edit-off .grade-cell:active,body.edit-off .schedule-card:active,body.edit-off .hw-card:active{background:transparent !important}
+
+#__toast{position:fixed;left:50%;bottom:calc(112px + env(safe-area-inset-bottom));
+  transform:translate(-50%,12px);background:rgba(23,24,26,.9);color:#fff;
+  font-size:13px;font-weight:500;padding:9px 16px;border-radius:999px;
+  opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;
+  z-index:250;white-space:nowrap}
+#__toast.show{opacity:1;transform:translate(-50%,0)}
+
+/* Страницы */
+.page{display:none;padding:0 0 20px}
+.page.active{display:block}
+.page-header{display:grid;grid-template-columns:44px 1fr 44px;align-items:center;
+  padding:16px 12px 8px;background:var(--bg)}
+.page-header h1{margin:0;font-size:25px;font-weight:700;letter-spacing:-.3px;text-align:center}
+.header-icon{border:none;background:none;padding:6px;display:flex;align-items:center;justify-content:center;color:#17181A}
+.header-icon svg{width:26px;height:26px}
+.top-header{display:flex;align-items:center;justify-content:center;position:relative;
+  padding:22px 18px 14px;background:var(--bg);user-select:none;-webkit-user-select:none}
+.top-header h1{margin:0;font-size:25px;font-weight:700;letter-spacing:-.3px}
+.kr-btn{position:absolute;right:18px;top:50%;transform:translateY(-50%);
+  border:1.6px solid #2A2B2E;background:#fff;color:#17181A;border-radius:7px;
+  padding:3px 6px;font-size:12px;font-weight:700;line-height:1;letter-spacing:.3px;
+  min-width:29px;height:26px}
+.kr-btn:active{transform:translateY(-50%) scale(.95)}
+.page-title,.secret-title{user-select:none;-webkit-user-select:none}
+
+/* Дата-пилюли */
+.date-pill{width:max-content;margin:16px auto 10px;background:#E9ECF0;
+  color:#1B1C1E;font-size:14.5px;font-weight:500;padding:6px 16px;border-radius:999px;line-height:1.25}
+
+/* ЛЕНТА */
+.feed-top{height:64px;background:linear-gradient(180deg,#ECF0F9 0%,#EEF2FA 100%);
+  display:flex;align-items:center;justify-content:space-between;padding:0 16px}
+.feed-top-btn{border:none;background:none;padding:6px;color:#17181A;display:flex}
+.feed-top-btn svg{width:26px;height:26px}
+.feed-avatars{display:flex;align-items:center;justify-content:center;user-select:none}
+.feed-ava{width:44px;height:44px;border-radius:50%;border:2px solid #fff;margin-left:-12px;
+  display:flex;align-items:center;justify-content:center;font-size:20px;
+  box-shadow:0 2px 8px rgba(0,0,0,.14);overflow:hidden}
+.feed-ava:first-child{margin-left:0}
+.ava1{background:linear-gradient(135deg,#1f1f24,#3b3b46)}
+.ava2{background:linear-gradient(135deg,#e4f2ff,#9fd0ff)}
+.ava3{background:linear-gradient(135deg,#8a4df0,#c47bff)}
+.feed-sheet{background:#F9FAFC;border-radius:28px 28px 0 0;margin-top:-4px;padding:4px 16px 28px;
+  min-height:calc(100vh - 160px)}
+.feed-empty{text-align:center;color:#8A909C;font-size:21px;font-weight:500;padding:26px 10px 26px}
+.feed-item{position:relative;margin:32px 8px 8px 0}
+.feed-peek{position:absolute;right:-16px;top:8px;bottom:8px;width:30px;background:#fff;
+  border-radius:20px;box-shadow:var(--shadow-card);z-index:0}
+.feed-icon{position:absolute;top:-22px;left:10px;width:52px;height:52px;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;z-index:3;
+  border:3px solid #F9FAFC;box-shadow:0 4px 12px rgba(47,124,246,.18)}
+.feed-icon svg{width:26px;height:26px}
+.feed-icon.grade-icon{background:linear-gradient(135deg,#9AD2FF 0%,#468FF8 100%)}
+.feed-icon.hw-icon{background:linear-gradient(135deg,#9ED6FF 0%,#5BA8F5 100%)}
+.feed-label{position:absolute;top:-17px;left:72px;font-size:13.5px;color:#98A1B0;z-index:3}
+.feed-card{background:#fff;border-radius:22px;padding:18px 16px 16px;box-shadow:var(--shadow-card);
+  position:relative;z-index:1;cursor:pointer}
+.feed-card:active{background:#FAFBFD}
+.feed-time{position:absolute;top:14px;right:16px;font-size:13.5px;color:#8E96A4}
+.feed-grade-row{display:flex;align-items:center;gap:14px;padding-top:8px}
+.feed-subject{font-size:17px;font-weight:700;color:#111214;line-height:1.25}
+.feed-type{font-size:15px;color:var(--muted);margin-top:3px}
+.feed-hw-subject{font-size:17px;font-weight:700;color:#111214;line-height:1.25;padding-top:8px}
+.feed-hw-text{font-size:15px;color:#3B3F46;margin-top:4px;padding-right:42px}
+
+/* Дата-стрип */
+.date-strip{display:flex;gap:10px;overflow-x:auto;-webkit-overflow-scrolling:touch;
+  scrollbar-width:none;padding:10px 16px 16px}
+.date-strip::-webkit-scrollbar{display:none}
+.date-cal-btn{flex:0 0 auto;width:54px;height:54px;border-radius:50%;border:none;
+  background:#ECEEF3;color:#17181A;display:flex;align-items:center;justify-content:center}
+.date-cal-btn svg{width:26px;height:26px}
+.date-item{flex:0 0 auto;display:flex;flex-direction:column;align-items:center;gap:5px;
+  border:none;background:none;padding:0;min-width:56px}
+.date-circle{width:54px;height:54px;border-radius:50%;background:#fff;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  box-shadow:0 4px 14px rgba(23,24,26,.06);color:#17181A}
+.date-item.active .date-circle{background:linear-gradient(180deg,#3E9AFF 0%,#1E6FE8 100%);
+  color:#fff;box-shadow:0 6px 16px rgba(47,124,246,.35)}
+.date-num{font-size:19px;font-weight:700;line-height:1}
+.date-wd{font-size:11.5px;margin-top:2px;opacity:.82}
+.date-sub{font-size:11px;color:#9AA3B2;line-height:1;min-height:12px}
+.date-item.active .date-sub{color:#8E96A4}
+
+/* РАСПИСАНИЕ */
+.list-wrap{padding:0 16px}
+.schedule-card{background:#fff;border-radius:22px;padding:18px 18px;margin-bottom:12px;
+  box-shadow:var(--shadow-card);display:flex;align-items:center;justify-content:space-between;
+  gap:12px;cursor:pointer}
+.schedule-card:active{background:#FAFBFD}
+.schedule-subject{font-size:17.5px;font-weight:700;line-height:1.25}
+.schedule-time{font-size:15px;color:#6F7684;margin-top:6px}
+.schedule-room{font-size:15px;color:#6F7684;flex-shrink:0;align-self:center}
+.fab{position:fixed;left:50%;bottom:calc(88px + env(safe-area-inset-bottom));transform:translateX(-50%);
+  border:none;border-radius:999px;padding:13px 26px;font-size:16.5px;font-weight:600;color:#fff;
+  background:linear-gradient(90deg,#2F7CF6 0%,#6BB8F8 100%);
+  box-shadow:0 8px 22px rgba(47,124,246,.35);z-index:40;white-space:nowrap}
+.fab:active{transform:translateX(-50%) scale(.97)}
+
+/* ЗАДАНИЯ */
+.hw-card{background:#fff;border-radius:22px;padding:18px;margin-bottom:12px;
+  box-shadow:var(--shadow-card);display:flex;align-items:center;gap:14px;cursor:pointer}
+.hw-card:active{background:#FAFBFD}
+.hw-main{flex:1;min-width:0}
+.hw-subject{font-size:17.5px;font-weight:700;line-height:1.25}
+.hw-text{font-size:15px;color:#6F7684;margin-top:5px}
+.hw-check{width:46px;height:46px;border-radius:50%;border:none;background:#F3F5F8;
+  display:flex;align-items:center;justify-content:center;flex-shrink:0;color:#AEB6C4}
+.hw-check svg{width:24px;height:24px}
+.hw-check.done{background:#EAF7EE;color:#2E9B5B}
+.empty{text-align:center;color:var(--muted);padding:28px 12px;font-size:14.5px}
+
+/* ОЦЕНКИ */
+.action-row{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:8px 16px 20px}
+.action-card{background:var(--card);border-radius:22px;min-height:76px;padding:14px 16px;
+  display:flex;align-items:center;gap:11px;box-shadow:var(--shadow);font-size:16px;font-weight:600;
+  color:var(--text);text-align:left;border:none;transition:transform .12s}
+.action-card:active{transform:scale(.975)}
+.action-card svg{width:25px;height:25px;flex-shrink:0}
+.grades-list{padding:0 16px}
+.grade-card{background:#fff;border-radius:22px;box-shadow:var(--shadow-card);
+  border:1px solid #F2F3F6;overflow:hidden}
+.grade-row{display:flex;align-items:center;gap:14px;padding:14px 16px;cursor:pointer;
+  position:relative;transition:background .12s}
+.grade-row:active{background:#FAFAFC}
+.grade-row + .grade-row::before{content:"";position:absolute;top:0;left:16px;right:16px;
+  height:1px;background:#EEF0F4}
+.grade-box{width:56px;height:56px;border-radius:16px;border:1.5px solid #CBDFF7;background:#fff;
+  display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:600;
+  color:#111214;flex-shrink:0}
+.grade-box.low{border-color:#F3C6C2}
+.grade-box.mid{border-color:#F1D4A7}
+.grade-info{flex:1;min-width:0}
+.grade-subject{font-size:17px;font-weight:700;line-height:1.25;margin-bottom:3px;color:#111214}
+.grade-type{font-size:15px;color:var(--muted);line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chevron{width:18px;height:18px;color:#9CA3AF;flex-shrink:0}
+
+/* ИТОГОВЫЕ */
+#finalsScreen{background:var(--bg);min-height:100vh}
+.finals-header{display:grid;grid-template-columns:40px 1fr 40px;align-items:start;
+  padding:14px 14px 10px;background:var(--bg)}
+.finals-header .back-btn{border:none;background:none;padding:4px 0;display:flex;align-items:center;
+  justify-content:flex-start;color:#17181A}
+.finals-header .back-btn svg{width:28px;height:28px}
+.finals-title-wrap{text-align:center;padding-top:1px;user-select:none;-webkit-user-select:none}
+.finals-title{margin:0;font-size:23px;font-weight:700;letter-spacing:-.3px;line-height:1.15}
+.finals-subtitle{font-size:14px;color:var(--muted);margin-top:3px}
+.finals-action{border:none;background:none;padding:4px 0;display:flex;justify-content:flex-end;
+  align-items:center;color:#17181A}
+.finals-action svg{width:27px;height:27px}
+.pills-scroll{display:flex;gap:9px;overflow-x:auto;-webkit-overflow-scrolling:touch;
+  scrollbar-width:none;padding:6px 16px 14px}
+.pills-scroll::-webkit-scrollbar{display:none}
+.period-pill{flex:0 0 auto;border:none;border-radius:999px;background:#EEF3FA;color:#2F6ED8;
+  padding:10px 18px;font-size:15.5px;font-weight:500;line-height:1.2;transition:all .15s;white-space:nowrap}
+.period-pill:active{transform:scale(.97)}
+.period-pill.active{background:linear-gradient(180deg,#3990FF 0%,#1E73ED 100%);color:#fff;
+  font-weight:600;box-shadow:0 4px 12px rgba(38,128,248,.25)}
+.finals-card{background:var(--card);border-radius:24px;margin:2px 16px 24px;
+  padding:16px 12px 18px;box-shadow:var(--shadow)}
+.finals-table-head{display:grid;align-items:center;padding:2px 10px 12px;color:var(--muted);font-size:14.5px}
+.finals-table-head.quarters{grid-template-columns:minmax(0,1fr) 26px 26px 26px 26px 36px}
+.finals-table-head.semesters{grid-template-columns:minmax(0,1fr) 40px 40px 44px}
+.finals-table-head .head-left{text-align:left}
+.finals-table-head .head-col{text-align:center;font-weight:400}
+.finals-grid{border:1px solid var(--border-blue);border-radius:13px;overflow:hidden;background:#fff}
+.finals-row{display:grid;align-items:stretch;border-bottom:1px solid var(--border-blue)}
+.finals-row:last-child{border-bottom:none}
+.finals-row.quarters{grid-template-columns:minmax(0,1fr) 26px 26px 26px 26px 36px}
+.finals-row.semesters{grid-template-columns:minmax(0,1fr) 40px 40px 44px}
+.finals-row.alt{background:var(--row-alt)}
+.subject-cell{padding:11px 10px;font-size:15px;font-weight:400;line-height:1.22;color:#151719;
+  display:flex;align-items:center;border-right:1px solid var(--border-blue);
+  word-break:break-word;overflow-wrap:anywhere;cursor:pointer}
+.grade-cell{display:flex;align-items:center;justify-content:center;
+  border-right:1px solid var(--border-blue);font-size:15.5px;font-weight:400;color:#151719;
+  min-height:46px;cursor:pointer;transition:background .12s}
+.grade-cell:last-child{border-right:none}
+.grade-cell:active{background:#E3F0FC}
+.grade-cell.filled{font-weight:500}
+.finals-empty{text-align:center;padding:26px 8px 10px}
+.finals-empty svg{width:230px;max-width:82%;height:auto;display:block;margin:0 auto 18px}
+.finals-empty h3{margin:0 0 10px;font-size:23px;font-weight:700;color:#17181A}
+.finals-empty p{margin:0 auto;max-width:310px;font-size:15px;line-height:1.45;color:#8A909C}
+
+/* ВАСИЛИСА */
+.profile-wrap{padding:34px 16px 20px;display:flex;flex-direction:column;align-items:center}
+.profile-logo{width:126px;height:126px;border-radius:50%;border:none;background:none;padding:0;
+  display:flex;align-items:center;justify-content:center}
+.profile-logo svg{width:126px;height:126px}
+.profile-name{margin:18px 0 4px;font-size:26px;font-weight:700;letter-spacing:-.3px}
+.profile-class{font-size:15.5px;color:#8A909C;margin-bottom:24px}
+.profile-menu{width:100%;display:flex;flex-direction:column;gap:12px}
+.profile-item{width:100%;background:#fff;border:none;border-radius:22px;padding:18px 18px;
+  display:flex;align-items:center;gap:14px;box-shadow:var(--shadow-card);text-align:left}
+.profile-item:active{transform:scale(.99);background:#FAFBFD}
+.pi-icon{width:30px;height:30px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.pi-icon svg{width:28px;height:28px}
+.pi-text{flex:1;font-size:18px;font-weight:600;color:#17181A}
+.pi-chev{width:18px;height:18px;color:#A3AAB6}
+
+/* НИЖНЯЯ НАВИГАЦИЯ */
+.bottom-nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:480px;
+  background:rgba(255,255,255,.97);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+  border-top:1px solid #ECEEF2;display:grid;grid-template-columns:repeat(5,1fr);
+  padding:8px 4px calc(8px + env(safe-area-inset-bottom));z-index:60;
+  transition:transform .2s ease,opacity .2s ease}
+@media(min-width:520px){.bottom-nav{border-radius:0 0 34px 34px}}
+.bottom-nav.hidden{transform:translate(-50%,110%);opacity:0;pointer-events:none}
+.nav-item{border:none;background:none;display:flex;flex-direction:column;align-items:center;gap:4px;
+  color:var(--nav-inactive);font-size:11.5px;font-weight:500;padding:2px;white-space:nowrap;overflow:hidden}
+.nav-item svg{width:27px;height:27px;stroke-width:1.7;fill:none;stroke:currentColor}
+.nav-item span{max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.nav-item.active{color:var(--nav-active);font-weight:700}
+.nav-item.active svg{stroke:#1F2328}
+.nav-item.active .yellow{fill:var(--yellow)}
+
+/* SHEET */
+.overlay{position:fixed;inset:0;background:rgba(16,18,22,.42);z-index:150;
+  display:flex;align-items:flex-end;justify-content:center}
+.sheet{width:100%;max-width:480px;background:#fff;border-radius:24px 24px 0 0;
+  padding:20px 18px calc(20px + env(safe-area-inset-bottom));
+  box-shadow:0 -10px 40px rgba(0,0,0,.18);max-height:88vh;overflow-y:auto;animation:up .22s ease}
+@keyframes up{from{transform:translateY(24px);opacity:.6}to{transform:translateY(0);opacity:1}}
+.sheet h3{margin:0 0 14px;font-size:19px;text-align:center}
+.sheet label{display:block;font-size:13px;color:var(--muted);font-weight:600;margin-bottom:12px}
+.sheet input,.sheet select,.sheet textarea{width:100%;margin-top:6px;padding:12px 13px;
+  border:1.5px solid #E2E6EE;border-radius:12px;font-size:16px;font-family:inherit;
+  background:#F9FAFC;color:var(--text)}
+.sheet input:focus,.sheet select:focus,.sheet textarea:focus{outline:none;border-color:#3B82F6;background:#fff}
+.sheet textarea{min-height:72px;resize:vertical}
+.grade-picker{display:flex;gap:9px;justify-content:center;margin:10px 0 16px;flex-wrap:wrap}
+.grade-pick{width:52px;height:52px;border-radius:50%;border:1.8px solid #D9DFE8;background:#fff;
+  font-size:20px;font-weight:700;color:#374151}
+.grade-pick.active{background:#2680F8;color:#fff;border-color:#2680F8}
+.sheet-actions{display:flex;align-items:center;gap:8px;margin-top:14px}
+.sheet-spacer{flex:1}
+.btn{border:none;border-radius:12px;padding:11px 15px;font-size:14px;font-weight:600;
+  background:#F1F3F8;color:#17181A}
+.btn.primary{background:#2680F8;color:#fff}
+.btn.danger{background:#FFECEC;color:#D33A3A}
+.btn.blue{background:#EBF3FF;color:#2563EB}
+.sheet-list-btn{width:100%;border:none;background:#F7F9FC;border-radius:14px;padding:14px 16px;
+  margin-bottom:10px;display:flex;align-items:center;justify-content:space-between;
+  font-size:15px;font-weight:600;color:#17181A;text-align:left}
+.sheet-list-btn:active{background:#EEF2F8}
+.stat-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+.stat-box{background:#F7F9FC;border:1px solid #EEF1F6;border-radius:14px;padding:12px;text-align:center}
+.stat-num{font-size:24px;font-weight:700;color:#17181A}
+.stat-label{font-size:12px;color:var(--muted);margin-top:2px}
+.subject-stat{display:flex;align-items:center;justify-content:space-between;gap:10px;
+  padding:10px 2px;border-bottom:1px solid #EEF0F4;font-size:14px}
+.subject-stat:last-child{border-bottom:none}
+
+/* ЭКРАН БЛОКИРОВКИ (КОД) */
+.lock-screen{position:fixed;inset:0;background:#fff;z-index:300;display:flex;flex-direction:column;
+  align-items:center;padding:46px 24px calc(24px + env(safe-area-inset-bottom));overflow-y:auto}
+.lock-screen.hidden{display:none}
+.lock-avatar{width:74px;height:74px;border-radius:50%;border:4px solid #17181A;
+  display:flex;align-items:center;justify-content:center}
+.lock-avatar svg{width:46px;height:46px}
+.lock-name{margin-top:16px;font-size:22px;font-weight:700}
+.lock-code-area{margin-top:58px;text-align:center}
+.lock-prompt{font-size:24px;font-weight:700;margin-bottom:24px}
+.lock-dots{display:flex;gap:26px;justify-content:center}
+.lock-dot{width:14px;height:14px;border-radius:50%;background:#B8CDF8;transition:background .12s}
+.lock-dot.filled{background:#2F6EF6}
+.lock-keypad{margin-top:auto;width:100%;max-width:330px;display:grid;grid-template-columns:repeat(3,1fr);
+  row-gap:20px;column-gap:10px;align-items:center;justify-items:center;padding-top:34px}
+.lock-key{border:none;background:none;font-size:34px;font-weight:400;color:#9AA5B8;
+  width:72px;height:56px;display:flex;align-items:center;justify-content:center;font-family:inherit}
+.lock-key:active{color:#2F6EF6}
+.lock-exit{font-size:16px;font-weight:500;color:#9AA5B8;border:none;background:none;padding:8px}
+.lock-fp{width:60px;height:60px;border:none;background:none;display:flex;align-items:center;justify-content:center;padding:0}
+.lock-fp svg{width:48px;height:48px}
+</style>
+</head>
+<body>
+<div class="app" id="appRoot">
+
+  <div id="mainShell">
+
+    <!-- ================= ЛЕНТА ================= -->
+    <section class="page active" id="page-feed">
+      <div class="feed-top">
+        <button class="feed-top-btn" id="feedQrBtn" aria-label="QR">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 8V5h3M20 8V5h-3M4 16v3h3M20 16v3h-3"/>
+            <rect x="8.5" y="8.5" width="2.5" height="2.5" fill="currentColor" stroke="none"/>
+            <rect x="13" y="13" width="2.5" height="2.5" fill="currentColor" stroke="none"/>
+            <path d="M11 16h1.5v1.5H11zM15 10.5h1.5V12H15z" fill="currentColor" stroke="none"/>
+          </svg>
+        </button>
+        <div class="feed-avatars">
+          <div class="feed-ava ava1">🐱</div>
+          <div class="feed-ava ava2">📊</div>
+          <div class="feed-ava ava3">🐾</div>
+        </div>
+        <button class="feed-top-btn" id="feedChatBtn" aria-label="Чат">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4.5 7.5A2.5 2.5 0 0 1 7 5h10a2.5 2.5 0 0 1 2.5 2.5v7A2.5 2.5 0 0 1 17 17H9l-4.5 3v-3.4V7.5z"/>
+            <circle cx="9" cy="11" r="1" fill="currentColor" stroke="none"/>
+            <circle cx="12" cy="11" r="1" fill="currentColor" stroke="none"/>
+            <circle cx="15" cy="11" r="1" fill="currentColor" stroke="none"/>
+          </svg>
+        </button>
+      </div>
+      <div class="feed-sheet" id="feedList"></div>
+    </section>
+
+    <!-- ================= РАСПИСАНИЕ ================= -->
+    <section class="page" id="page-schedule">
+      <header class="page-header">
+        <button class="header-icon" id="scheduleShareBtn" aria-label="Поделиться">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="6" cy="12" r="2.2"/><circle cx="17" cy="6" r="2.2"/><circle cx="17" cy="18" r="2.2"/>
+            <path d="M8 11l7-4M8 13l7 4"/>
+          </svg>
+        </button>
+        <h1 class="page-title secret-title">Расписание</h1>
+        <button class="kr-btn edit-only" id="scheduleKrBtn" style="position:static;transform:none;justify-self:end">KP</button>
+      </header>
+      <div class="date-strip" id="scheduleStrip"></div>
+      <div class="list-wrap" id="scheduleList"></div>
+      <button class="fab edit-only" id="addEventBtn">+ Новое событие</button>
+    </section>
+
+    <!-- ================= ЗАДАНИЯ ================= -->
+    <section class="page" id="page-homework">
+      <header class="page-header">
+        <button class="header-icon" id="hwShareBtn" aria-label="Поделиться">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="6" cy="12" r="2.2"/><circle cx="17" cy="6" r="2.2"/><circle cx="17" cy="18" r="2.2"/>
+            <path d="M8 11l7-4M8 13l7 4"/>
+          </svg>
+        </button>
+        <h1 class="page-title secret-title">Задания</h1>
+        <button class="header-icon" id="hwFilterBtn" aria-label="Фильтр">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round">
+            <path d="M5 8h14M5 16h14"/>
+            <circle cx="9" cy="8" r="2.2" fill="#fff"/><circle cx="15" cy="16" r="2.2" fill="#fff"/>
+          </svg>
+        </button>
+      </header>
+      <div class="date-strip" id="hwStrip"></div>
+      <div class="list-wrap" id="hwList"></div>
+      <button class="fab edit-only" id="addHwBtn">+ Новое задание</button>
+    </section>
+
+    <!-- ================= ОЦЕНКИ ================= -->
+    <section class="page" id="page-grades">
+      <header class="top-header">
+        <h1 class="page-title secret-title">Оценки</h1>
+        <button class="kr-btn edit-only" id="krBtn">KP</button>
+      </header>
+      <div class="action-row">
+        <button class="action-card" id="statsBtn">
+          <svg viewBox="0 0 24 24" fill="none">
+            <circle cx="12" cy="12" r="8.5" stroke="#9B4DCA" stroke-width="2.1"/>
+            <path d="M12 3.5V12h8.5" stroke="#9B4DCA" stroke-width="2.1"/>
+            <path d="M12 12L6 17.5" stroke="#B77AE0" stroke-width="2.1"/>
+          </svg>
+          Статистика
+        </button>
+        <button class="action-card" id="finalsBtn">
+          <svg viewBox="0 0 24 24" fill="none">
+            <rect x="6" y="4" width="12" height="16" rx="2.5" stroke="#3B82F6" stroke-width="2"/>
+            <path d="M9.5 4.5V3h5v1.5" stroke="#3B82F6" stroke-width="1.8"/>
+            <path d="M9 12.5l2 2 3.8-4" stroke="#3B82F6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          Итоговые
+        </button>
+      </div>
+      <div class="grades-list" id="gradesList"></div>
+    </section>
+
+    <!-- ================= ВАСИЛИСА ================= -->
+    <section class="page" id="page-profile">
+      <div class="profile-wrap">
+        <button class="profile-logo" id="profileLogoBtn" aria-label="Профиль">
+          <svg viewBox="0 0 120 120" fill="none">
+            <circle cx="60" cy="60" r="51" fill="#fff" stroke="#2F7CF6" stroke-width="5"/>
+            <path d="M42 82c-14-11-14-38 3-49 13-8 32-5 38 9 5 12-1 26-13 31" stroke="#17181A" stroke-width="4.5" stroke-linecap="round"/>
+            <path d="M52 73c-9-8-9-22 2-29 8-5 18-3 22 5 3 7-1 15-8 18" fill="#F3C56B" stroke="#17181A" stroke-width="3"/>
+            <path d="M58 43c-9 4-13 15-8 24" stroke="#F3C56B" stroke-width="8" stroke-linecap="round"/>
+            <path d="M75 63c4 4 4 10 0 14" stroke="#17181A" stroke-width="4" stroke-linecap="round"/>
+          </svg>
+        </button>
+        <h1 class="profile-name secret-title" id="profileName">Василиса</h1>
+        <div class="profile-class" id="profileClass">11 «А» класс</div>
+        <div class="profile-menu" id="profileMenu">
+          <button class="profile-item" data-action="settings">
+            <span class="pi-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="#2F7CF6" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="3.2"/>
+                <path d="M19.2 13.5l1.3 1.7-1.7 1.7-1.7-1.3a7.5 7.5 0 0 1-2.1 1l-.5 2.1h-2.4l-.5-2.1a7.5 7.5 0 0 1-2.1-1l-1.7 1.3-1.7-1.7 1.3-1.7a7.5 7.5 0 0 1-1-2.1L4.5 10V7.6l2.1-.5a7.5 7.5 0 0 1 1-2.1L6.3 3.3l1.7-1.7 1.7 1.3a7.5 7.5 0 0 1 2.1-1l.5-2.1h2.4l.5 2.1a7.5 7.5 0 0 1 2.1 1l1.7-1.3 1.7 1.7-1.3 1.7a7.5 7.5 0 0 1 1 2.1l2.1.5V10l-2.1.5a7.5 7.5 0 0 1-1 2.1z" transform="translate(0 1.4) scale(.9)"/>
+              </svg>
+            </span>
+            <span class="pi-text">Настройки</span>
+            <svg class="pi-chev" viewBox="0 0 24 24" fill="none"><path d="M9 6l6 6-6 6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+          <button class="profile-item" data-action="help">
+            <span class="pi-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="#2F7CF6" stroke-width="1.8">
+                <circle cx="12" cy="12" r="9"/>
+                <path d="M9.6 9.2a2.5 2.5 0 1 1 3.7 2.2c-.8.4-1.3.9-1.3 1.8" stroke-linecap="round"/>
+                <circle cx="12" cy="16.8" r="1" fill="#2F7CF6" stroke="none"/>
+              </svg>
+            </span>
+            <span class="pi-text">Помощь и поддержка</span>
+            <svg class="pi-chev" viewBox="0 0 24 24" fill="none"><path d="M9 6l6 6-6 6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+          <button class="profile-item" data-action="alice">
+            <span class="pi-icon">
+              <svg viewBox="0 0 24 24" fill="none">
+                <circle cx="12" cy="12" r="9" fill="#8A3FFC"/>
+                <path d="M12 7.5l4.5 8h-9L12 7.5z" fill="#fff"/>
+              </svg>
+            </span>
+            <span class="pi-text">Настроить Алису</span>
+            <svg class="pi-chev" viewBox="0 0 24 24" fill="none"><path d="M9 6l6 6-6 6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+          <button class="profile-item" data-action="region">
+            <span class="pi-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="#2F7CF6" stroke-width="1.8">
+                <path d="M12 21s6-5.2 6-10a6 6 0 1 0-12 0c0 4.8 6 10 6 10z"/>
+                <circle cx="12" cy="11" r="2.2"/>
+              </svg>
+            </span>
+            <span class="pi-text">Выбор региона</span>
+            <svg class="pi-chev" viewBox="0 0 24 24" fill="none"><path d="M9 6l6 6-6 6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+          <button class="profile-item" data-action="profile">
+            <span class="pi-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="#2F7CF6" stroke-width="1.8">
+                <circle cx="12" cy="12" r="9"/>
+                <circle cx="12" cy="10" r="2.3"/>
+                <path d="M7.5 17.5c1.2-2 2.7-2.8 4.5-2.8s3.3.8 4.5 2.8" stroke-linecap="round"/>
+              </svg>
+            </span>
+            <span class="pi-text">Мой профиль</span>
+            <svg class="pi-chev" viewBox="0 0 24 24" fill="none"><path d="M9 6l6 6-6 6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- ================= ИТОГОВЫЕ ОЦЕНКИ ================= -->
+  <section id="finalsScreen" style="display:none">
+    <header class="finals-header">
+      <button class="back-btn" id="finalsBack" aria-label="Назад">
+        <svg viewBox="0 0 24 24" fill="none">
+          <path d="M19 12H5M5 12l6.5-6.5M5 12l6.5 6.5" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </button>
+      <div class="finals-title-wrap">
+        <h2 class="finals-title secret-title">Итоговые оценки</h2>
+        <div class="finals-subtitle" id="finalsClassSubtitle">11 класс</div>
+      </div>
+      <button class="finals-action edit-only" id="finalsEditSubjectsBtn" aria-label="Предметы">
+        <svg viewBox="0 0 24 24" fill="none">
+          <path d="M5.5 8.5C5.5 7.1 6.6 6 8 6h8c1.4 0 2.5 1.1 2.5 2.5v7C18.5 16.9 17.4 18 16 18H8c-1.4 0-2.5-1.1-2.5-2.5v-7z" stroke="currentColor" stroke-width="1.7"/>
+          <path d="M8 6.2l1.3-1.6c.3-.4.9-.4 1.2 0l.5.7M16 6.2l-1.3-1.6c-.3-.4-.9-.4-1.2 0l-.5.7" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+          <path d="M9.5 11.5h5M9.5 14.5h3.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+        </svg>
+      </button>
+    </header>
+
+    <div class="pills-scroll" id="periodPills">
+      <button class="period-pill" data-period="q1">1 четверть</button>
+      <button class="period-pill" data-period="q2">2 четверть</button>
+      <button class="period-pill" data-period="q3">3 четверть</button>
+      <button class="period-pill" data-period="q4">4 четверть</button>
+      <button class="period-pill" data-period="s1">1 полугодие</button>
+      <button class="period-pill" data-period="s2">2 полугодие</button>
+      <button class="period-pill active" data-period="year">Год</button>
+    </div>
+
+    <div class="finals-card" id="finalsCard"></div>
+  </section>
+
+  <!-- ================= НИЖНЯЯ НАВИГАЦИЯ ================= -->
+  <nav class="bottom-nav" id="bottomNav">
+    <button class="nav-item active" data-page="feed">
+      <svg viewBox="0 0 24 24">
+        <path class="yellow" d="M5 7.5h14a2 2 0 0 1 2 2V16a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3V9.5a2 2 0 0 1 2-2z"/>
+        <path d="M8 5h8M4 11.5h4l1.5 2h5l1.5-2h4"/>
+      </svg>
+      <span>Лента</span>
+    </button>
+    <button class="nav-item" data-page="schedule">
+      <svg viewBox="0 0 24 24">
+        <rect class="yellow" x="4.5" y="5" width="15" height="15" rx="4"/>
+        <path d="M8 3.5v3M16 3.5v3M4.5 10h15"/>
+      </svg>
+      <span>Расписание</span>
+    </button>
+    <button class="nav-item" data-page="homework">
+      <svg viewBox="0 0 24 24">
+        <path class="yellow" d="M4.5 6.5c2.5-.8 5-.6 7.5.8 2.5-1.4 5-1.6 7.5-.8v11.8c-2.5-.7-5-.4-7.5 1-2.5-1.4-5-1.7-7.5-1V6.5z"/>
+        <path d="M12 7.3v11.8"/>
+      </svg>
+      <span>Задания</span>
+    </button>
+    <button class="nav-item" data-page="grades">
+      <svg viewBox="0 0 24 24">
+        <path class="yellow" d="M12 3.6l2.4 5 5.5.8-4 3.8.9 5.4-4.8-2.5-4.8 2.5.9-5.4-4-3.8 5.5-.8z" stroke-linejoin="round"/>
+        <path d="M19.5 4v3M18 5.5h3" stroke-linecap="round"/>
+      </svg>
+      <span>Оценки</span>
+    </button>
+    <button class="nav-item" data-page="profile">
+      <svg viewBox="0 0 24 24">
+        <path d="M18 8c-3 0-5 2-5 5 0 3 2 5 5 5" stroke="#E0AE4A" stroke-width="2.4" stroke-linecap="round"/>
+        <path d="M8 18c2.5 0 4.5-2 4.5-5S10.5 8 8 8" stroke="currentColor" stroke-width="2"/>
+        <circle cx="12" cy="12" r="9.5" stroke="#3B82F6" stroke-width="1.6"/>
+      </svg>
+      <span>Василиса</span>
+    </button>
+  </nav>
+</div>
+
+<!-- ================= ЭКРАН БЛОКИРОВКИ ================= -->
+<div class="lock-screen" id="lockScreen">
+  <div class="lock-avatar">
+    <svg viewBox="0 0 24 24" fill="none" stroke="#17181A" stroke-width="2">
+      <circle cx="12" cy="12" r="9"/>
+      <circle cx="12" cy="9.5" r="3"/>
+      <path d="M6.5 18.5c1.4-2.6 3.2-3.8 5.5-3.8s4.1 1.2 5.5 3.8" stroke-linecap="round"/>
+    </svg>
+  </div>
+  <div class="lock-name">Василиса</div>
+  <div class="lock-code-area">
+    <div class="lock-prompt">Введите код</div>
+    <div class="lock-dots" id="lockDots">
+      <span class="lock-dot"></span>
+      <span class="lock-dot"></span>
+      <span class="lock-dot"></span>
+      <span class="lock-dot"></span>
+    </div>
+  </div>
+  <div class="lock-keypad" id="lockKeypad">
+    <button class="lock-key" data-key="1">1</button>
+    <button class="lock-key" data-key="2">2</button>
+    <button class="lock-key" data-key="3">3</button>
+    <button class="lock-key" data-key="4">4</button>
+    <button class="lock-key" data-key="5">5</button>
+    <button class="lock-key" data-key="6">6</button>
+    <button class="lock-key" data-key="7">7</button>
+    <button class="lock-key" data-key="8">8</button>
+    <button class="lock-key" data-key="9">9</button>
+    <button class="lock-exit" id="lockExitBtn">Выйти</button>
+    <button class="lock-key" data-key="0">0</button>
+    <button class="lock-fp" id="lockFpBtn" aria-label="Отпечаток">
+      <svg viewBox="0 0 48 48" fill="none" stroke="#9AA5B8" stroke-width="2.2" stroke-linecap="round">
+        <path d="M8 24c0-9 7-16 16-16s16 7 16 16"/>
+        <path d="M13 26c0-6.5 4.5-12 11-12s11 5.5 11 12"/>
+        <path d="M18 27c0-4 2.5-8 6-8s6 4 6 8"/>
+        <path d="M24 25v8c0 4-2 7-4 9"/>
+        <path d="M24 33c0 4-1.5 6.5-3 8"/>
+        <path d="M31 28c0 6-2 10-4 12"/>
+      </svg>
+    </button>
+  </div>
+</div>
+
+<script>
+const STORAGE_KEY = 'diary-vasilisa-v5';
+const EDIT_KEY = 'diary-vasilisa-edit-v5';
+const BASE_DATE = '2026-12-29'; // вт, 29 декабря — опорная дата из скриншотов
+const MONTHS_RU = ['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'];
+const MONTHS_SHORT = ['янв','фев','мар','апр','мая','июн','июл','авг','сен','окт','ноя','дек'];
+const WD_SHORT = ['вс','пн','вт','ср','чт','пт','сб'];
+const DAYS_RU = ['Понедельник','Вторник','Среда','Четверг','Пятница','Суббота','Воскресенье'];
+const WORK_TYPES = ['Ответ на уроке','Контрольная работа','Самостоятельная работа','Домашняя работа','Проект','Тест','Устный ответ','Практическая работа'];
+
+const SUBJECTS_11 = [
+  'Алгебра','Англ. яз.','Биология','Вероятность и статистика','География','Геометрия',
+  'Информатика','История','Литература','ОБЗР','Общественноведческие практики',
+  'Обществознание','РЭЗ','Родная литература','Родной (русский) язык','Русский язык',
+  'Физика','Физкультура','Химия'
+];
+
+const SEMESTER_SAMPLE = {
+  'Алгебра':2,'Англ. яз.':3,'Биология':5,'Вероятность и статистика':3,'География':3,
+  'Геометрия':3,'Информатика':4,'История':3,'Литература':3,'ОБЗР':4,
+  'Общественноведческие практики':3,'Обществознание':3,'РЭЗ':3,'Родная литература':3,
+  'Родной (русский) язык':3,'Русский язык':3,'Физика':3,'Физкультура':4,'Химия':3
+};
+
+function uid(){ return Math.random().toString(36).slice(2,9); }
+function esc(s){ return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function addDays(iso, n){
+  const d = new Date(iso + 'T00:00:00'); d.setDate(d.getDate()+n);
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+}
+function parseISO(iso){ return new Date(iso + 'T00:00:00'); }
+function fmtDayMonth(iso){
+  const d = parseISO(iso);
+  return `${d.getDate()} ${MONTHS_RU[d.getMonth()]}`;
+}
+function fmtFeedDate(iso){
+  if(iso === BASE_DATE) return `Сегодня, ${fmtDayMonth(iso)}`;
+  if(iso === addDays(BASE_DATE, -1)) return `Вчера, ${fmtDayMonth(iso)}`;
+  return fmtDayMonth(iso);
+}
+
+function defaultState(){
+  const quarters = {}, semesters = {};
+  SUBJECTS_11.forEach(sub=>{
+    quarters[sub] = ['','','','',''];
+    semesters[sub] = [SEMESTER_SAMPLE[sub] ?? '', '', ''];
+  });
+  return {
+    student:{ name:'Василиса', className:'11 «А» класс', shortClass:'11 класс' },
+    subjects:[...SUBJECTS_11],
+    finals:{ quarters, semesters },
+    grades:[
+      { id:'g1', date:'2026-12-28', time:'17:04', subject:'Физика', value:3, type:'Ответ на уроке' },
+      { id:'g2', date:'2026-12-26', time:'13:04', subject:'Химия', value:3, type:'Ответ на уроке' },
+      { id:'g3', date:'2026-12-24', time:'19:27', subject:'Физика', value:5, type:'Ответ на уроке' },
+      { id:'g4', date:'2026-12-23', time:'19:24', subject:'Геометрия', value:3, type:'Ответ на уроке' },
+      { id:'g5', date:'2026-12-22', time:'20:30', subject:'Алгебра', value:2, type:'Ответ на уроке' },
+      { id:'g6', date:'2026-12-21', time:'19:59', subject:'Англ. яз.', value:4, type:'Ответ на уроке' }
+    ],
+    homework:[
+      { id:'h1', date:'2026-12-26', time:'13:15', subject:'Химия', text:'§13, №3, 5', done:false },
+      { id:'h2', date:'2026-12-24', time:'08:45', subject:'Англ. яз.', text:'сделать таблицу прочитать текст', done:false },
+      { id:'h3', date:'2026-12-23', time:'19:20', subject:'Геометрия', text:'Задание в тетради', done:false },
+      { id:'h4', date:'2026-12-22', time:'20:28', subject:'Алгебра', text:'Задание в тетради', done:false },
+      { id:'h5', date:'2026-12-20', time:'18:42', subject:'Геометрия', text:'Задание в тетради', done:false },
+      { id:'h6', date:'2026-12-13', time:'18:04', subject:'Геометрия', text:'Задание в тетради', done:false },
+      { id:'h7', date:'2026-12-09', time:'09:37', subject:'Биология', text:'Повторить пройденную тему', done:false },
+      { id:'h8', date:'2026-11-17', time:'12:56', subject:'Химия', text:'задание в тетради', done:false },
+      { id:'h9', date:'2026-11-09', time:'11:45', subject:'РЭЗ', text:'повторение пройденного', done:false },
+      { id:'h10', date:'2026-11-06', time:'09:34', subject:'Физика', text:'§50,51', done:false },
+      { id:'h11', date:'2026-12-30', time:'14:10', subject:'Геометрия', text:'Задание в тетради', done:false }
+    ],
+    schedule:{
+      '2026-12-29':[
+        { id:'l1', time:'13:15—13:55', subject:'Русский язык', room:'301' },
+        { id:'l2', time:'14:00—14:40', subject:'Англ. яз.', room:'100' }
+      ],
+      '2026-12-30':[
+        { id:'l3', time:'08:30—09:10', subject:'Геометрия', room:'204' },
+        { id:'l4', time:'09:20—10:00', subject:'Физика', room:'301' },
+        { id:'l5', time:'10:15—10:55', subject:'Химия', room:'305' }
+      ],
+      '2026-12-31':[
+        { id:'l6', time:'09:00—09:40', subject:'Алгебра', room:'204' },
+        { id:'l7', time:'09:50—10:30', subject:'Информатика', room:'401' }
+      ],
+      '2027-01-01':[
+        { id:'l8', time:'10:00—10:40', subject:'История', room:'208' }
+      ],
+      '2027-01-02':[
+        { id:'l9', time:'10:00—10:40', subject:'Литература', room:'112' }
+      ]
+    },
+    ui:{ scheduleDate:BASE_DATE, homeworkDate:'2026-12-30', finalsPeriod:'year' }
+  };
+}
+
+let state = loadState();
+let currentPage = 'feed';
+let editMode = true;
+try{ editMode = (localStorage.getItem(EDIT_KEY) ?? '1') !== '0'; }catch(e){}
+let lockDigits = '';
+
+function normalizeState(p){
+  if(!p || !Array.isArray(p.subjects) || !Array.isArray(p.grades)) return defaultState();
+  if(!p.finals) p.finals = { quarters:{}, semesters:{} };
+  if(!p.finals.quarters) p.finals.quarters = {};
+  if(!p.finals.semesters) p.finals.semesters = {};
+  p.subjects.forEach(s=>{
+    if(!Array.isArray(p.finals.quarters[s])) p.finals.quarters[s] = ['','','','',''];
+    if(!Array.isArray(p.finals.semesters[s])) p.finals.semesters[s] = ['','',''];
+  });
+  if(!p.ui) p.ui = { scheduleDate:BASE_DATE, homeworkDate:'2026-12-30', finalsPeriod:'year' };
+  return p;
+}
+function loadState(){
+  try{
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if(!raw) return defaultState();
+    return normalizeState(JSON.parse(raw));
+  }catch(e){ return defaultState(); }
+}
+function save(){ try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }catch(e){} }
+function saveEdit(){ try{ localStorage.setItem(EDIT_KEY, editMode ? '1' : '0'); }catch(e){} }
+function isEdit(){ return editMode; }
+
+let toastTimer = null;
+function showToast(msg){
+  let el = document.getElementById('__toast');
+  if(!el){ el = document.createElement('div'); el.id = '__toast'; document.body.appendChild(el); }
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(()=> el.classList.remove('show'), 1500);
+}
+function toggleEditMode(){
+  editMode = !editMode;
+  saveEdit();
+  document.body.classList.toggle('edit-off', !editMode);
+  try{ if(navigator.vibrate) navigator.vibrate(25); }catch(e){}
+  showToast(editMode ? 'Редактирование включено' : 'Просмотр');
+  renderAll();
+}
+
+/* Скрытые жесты */
+function attachLongPress(el, ms=1000){
+  if(!el) return;
+  let timer = null;
+  const cancel = ()=>{ if(timer){ clearTimeout(timer); timer = null; } };
+  el.addEventListener('pointerdown', ()=>{ cancel(); timer = setTimeout(()=>{ timer=null; toggleEditMode(); }, ms); });
+  ['pointerup','pointercancel','pointerleave'].forEach(ev=> el.addEventListener(ev, cancel));
+}
+function attachTapSecret(el, taps=5, maxMs=2500){
+  if(!el) return;
+  let count=0, start=0;
+  el.addEventListener('pointerdown', ()=>{
+    const now = Date.now();
+    if(now - start > maxMs){ count=0; start=now; }
+    count++;
+    if(count >= taps){ count=0; start=0; toggleEditMode(); }
+  });
+}
+
+/* SHEET */
+function openSheet({ title, contentHTML, onMount }){
+  const overlay = document.createElement('div');
+  overlay.className = 'overlay';
+  const sheet = document.createElement('div');
+  sheet.className = 'sheet';
+  sheet.innerHTML = `<h3>${esc(title)}</h3>${contentHTML}`;
+  overlay.appendChild(sheet);
+  document.body.appendChild(overlay);
+  const close = ()=> overlay.remove();
+  overlay.addEventListener('click', e=>{ if(e.target === overlay) close(); });
+  if(onMount) onMount(sheet, close);
+  return { sheet, close };
+}
+
+/* ================= ЛЕНТА ================= */
+function renderFeed(){
+  const wrap = document.getElementById('feedList');
+  const events = [];
+  state.grades.forEach(g=> events.push({ kind:'grade', id:g.id, date:g.date, time:g.time || '12:00', data:g }));
+  state.homework.forEach(h=> events.push({ kind:'hw', id:h.id, date:h.date, time:h.time || '12:00', data:h }));
+
+  // Группируем по датам: от BASE_DATE вниз + все остальные даты
+  const datesSet = new Set(events.map(e=>e.date));
+  datesSet.add(BASE_DATE);
+  const dates = [...datesSet].sort((a,b)=> b.localeCompare(a));
+
+  let html = '';
+  dates.forEach(date=>{
+    if(date > BASE_DATE) return; // будущие не показываем в ленте
+    const dayEvents = events.filter(e=>e.date === date)
+      .sort((a,b)=> (b.time||'').localeCompare(a.time||''));
+    html += `<div class="date-pill">${esc(fmtFeedDate(date))}</div>`;
+    if(!dayEvents.length){
+      html += `<div class="feed-empty">Пока нет уведомлений</div>`;
+      return;
+    }
+    dayEvents.forEach(ev=>{
+      const d = ev.data;
+      if(ev.kind === 'grade'){
+        const cls = d.value<=2 ? 'low' : (d.value===3 ? 'mid' : '');
+        html += `
+          <div class="feed-item">
+            <div class="feed-peek"></div>
+            <div class="feed-icon grade-icon">
+              <svg viewBox="0 0 24 24" fill="none">
+                <path d="M12 3.6l2.4 5 5.5.8-4 3.8.9 5.4-4.8-2.5-4.8 2.5.9-5.4-4-3.8 5.5-.8z" fill="#3E86F5" stroke="#1E62D0" stroke-width="1.6" stroke-linejoin="round"/>
+              </svg>
+            </div>
+            <div class="feed-label">оценки</div>
+            <div class="feed-card" data-feed-grade="${d.id}">
+              <div class="feed-time">${esc(d.time || '')}</div>
+              <div class="feed-grade-row">
+                <div class="grade-box ${cls}" style="width:52px;height:52px;border-radius:15px">${d.value}</div>
+                <div>
+                  <div class="feed-subject">${esc(d.subject)}</div>
+                  <div class="feed-type">${esc(d.type || 'Ответ на уроке')}</div>
+                </div>
+              </div>
+            </div>
+          </div>`;
+      } else {
+        html += `
+          <div class="feed-item">
+            <div class="feed-peek"></div>
+            <div class="feed-icon hw-icon">
+              <svg viewBox="0 0 24 24" fill="none">
+                <path d="M4.5 6.5c2.5-.8 5-.6 7.5.8 2.5-1.4 5-1.6 7.5-.8v11.8c-2.5-.7-5-.4-7.5 1-2.5-1.4-5-1.7-7.5-1V6.5z" fill="#4E98F5" stroke="#1E62D0" stroke-width="1.6" stroke-linejoin="round"/>
+                <path d="M12 7.3v11.8" stroke="#1E62D0" stroke-width="1.6"/>
+              </svg>
+            </div>
+            <div class="feed-label">домашние задания</div>
+            <div class="feed-card" data-feed-hw="${d.id}">
+              <div class="feed-time">${esc(d.time || '')}</div>
+              <div class="feed-hw-subject">${esc(d.subject)}</div>
+              <div class="feed-hw-text">${esc(d.text)}</div>
+            </div>
+          </div>`;
+      }
+    });
+  });
+  wrap.innerHTML = html;
+}
+
+/* ================= ДАТА-СТРИП ================= */
+function renderDateStrip(containerId, activeDate, onSelectAttr){
+  const wrap = document.getElementById(containerId);
+  const days = [];
+  for(let i=0;i<5;i++){
+    const iso = addDays(activeDate, i);
+    days.push(iso);
+  }
+  let html = `<button class="date-cal-btn" data-cal="1" title="Календарь">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="4.5" y="5.5" width="15" height="14.5" rx="3.5"/>
+      <path d="M8 3.5v3M16 3.5v3M4.5 10h15"/>
+      <path d="M8.5 14.5l2 2 4.5-4.5"/>
+    </svg>
+  </button>`;
+  days.forEach((iso, idx)=>{
+    const d = parseISO(iso);
+    const isActive = idx === 0;
+    const isToday = iso === BASE_DATE;
+    const dayNum = d.getDate();
+    const wd = WD_SHORT[d.getDay()];
+    let sub = '';
+    if(isToday) sub = 'сегодня';
+    else if(dayNum === 1) sub = MONTHS_RU[d.getMonth()];
+    html += `<button class="date-item ${isActive?'active':''}" data-date="${iso}">
+      <span class="date-circle">
+        <span class="date-num">${dayNum}</span>
+        <span class="date-wd">${wd}</span>
+      </span>
+      <span class="date-sub">${esc(sub)}</span>
+    </button>`;
+  });
+  wrap.innerHTML = html;
+}
+
+/* ================= РАСПИСАНИЕ ================= */
+function renderSchedule(){
+  const date = state.ui.scheduleDate || BASE_DATE;
+  renderDateStrip('scheduleStrip', date);
+  const list = state.schedule[date] || [];
+  const wrap = document.getElementById('scheduleList');
+  if(!list.length){
+    wrap.innerHTML = `<div class="empty">На этот день событий нет</div>`;
+    return;
+  }
+  wrap.innerHTML = list.map(l=>`
+    <div class="schedule-card" data-edit-lesson="${l.id}" data-date="${date}">
+      <div>
+        <div class="schedule-subject">${esc(l.subject)}</div>
+        <div class="schedule-time">${esc(l.time)}</div>
+      </div>
+      <div class="schedule-room">${esc(l.room || '')}</div>
+    </div>`).join('');
+}
+
+/* ================= ЗАДАНИЯ ================= */
+function renderHomework(){
+  const date = state.ui.homeworkDate || '2026-12-30';
+  renderDateStrip('hwStrip', date);
+  const list = state.homework.filter(h=>h.date === date);
+  const wrap = document.getElementById('hwList');
+  if(!list.length){
+    wrap.innerHTML = `<div class="empty">На этот день заданий нет</div>`;
+    return;
+  }
+  wrap.innerHTML = list.map(h=>`
+    <div class="hw-card" data-edit-hw="${h.id}">
+      <div class="hw-main">
+        <div class="hw-subject">${esc(h.subject)}</div>
+        <div class="hw-text">${esc(h.text)}</div>
+      </div>
+      <button class="hw-check ${h.done?'done':''}" data-toggle-hw="${h.id}" aria-label="Выполнено">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M5.5 12.5l4.2 4.2 8.8-9.2"/>
+        </svg>
+      </button>
+    </div>`).join('');
+}
+
+/* ================= ОЦЕНКИ ================= */
+function renderGrades(){
+  const wrap = document.getElementById('gradesList');
+  if(!state.grades.length){
+    wrap.innerHTML = `<div class="empty">Оценок пока нет. Нажмите «KP» сверху.</div>`;
+    return;
+  }
+  const groups = {};
+  state.grades.forEach(g=>{ (groups[g.date] ||= []).push(g); });
+  const dates = Object.keys(groups).sort((a,b)=> b.localeCompare(a));
+  wrap.innerHTML = dates.map(date=>{
+    const list = groups[date].sort((a,b)=> (b.time||'').localeCompare(a.time||''));
+    return `
+      <div class="date-pill">${esc(fmtDayMonth(date))}</div>
+      <div class="grade-card">
+        ${list.map(g=>{
+          const cls = g.value<=2 ? 'low' : (g.value===3 ? 'mid' : '');
+          return `
+            <div class="grade-row" data-edit-grade="${g.id}">
+              <div class="grade-box ${cls}">${g.value}</div>
+              <div class="grade-info">
+                <div class="grade-subject">${esc(g.subject)}</div>
+                <div class="grade-type">${esc(g.type || 'Ответ на уроке')}</div>
+              </div>
+              <svg class="chevron" viewBox="0 0 24 24" fill="none">
+                <path d="M9 6l6 6-6 6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </div>`;
+        }).join('')}
+      </div>`;
+  }).join('');
+}
+
+/* ================= ИТОГОВЫЕ ================= */
+function renderFinals(){
+  document.getElementById('finalsClassSubtitle').textContent = state.student.shortClass || '11 класс';
+  const active = state.ui.finalsPeriod || 'year';
+  document.querySelectorAll('.period-pill').forEach(b=>{
+    b.classList.toggle('active', b.dataset.period === active);
+  });
+  const card = document.getElementById('finalsCard');
+
+  // 2 четверть — пустое состояние с котом (как на скриншоте)
+  if(active === 'q2'){
+    card.innerHTML = `
+      <div class="finals-empty">
+        <svg viewBox="0 0 260 180" fill="none">
+          <path d="M55 155h150" stroke="#17181A" stroke-width="3" stroke-linecap="round"/>
+          <path d="M85 155V85c0-8-5-18-12-25l18 2 10-20 14 18c8-3 18-5 28-5s20 2 28 5l14-18 10 20 18-2c-7 7-12 17-12 25v70" stroke="#17181A" stroke-width="3" stroke-linejoin="round" fill="#fff"/>
+          <path d="M92 66l8 8M160 66l-8 8" stroke="#17181A" stroke-width="2.5" stroke-linecap="round"/>
+          <circle cx="112" cy="96" r="10" stroke="#17181A" stroke-width="3" fill="#fff"/>
+          <circle cx="148" cy="96" r="10" stroke="#17181A" stroke-width="3" fill="#fff"/>
+          <circle cx="113" cy="96" r="4" fill="#17181A"/>
+          <circle cx="147" cy="96" r="4" fill="#17181A"/>
+          <ellipse cx="96" cy="112" rx="9" ry="5" fill="#CFE4FF"/>
+          <ellipse cx="164" cy="112" rx="9" ry="5" fill="#CFE4FF"/>
+          <path d="M126 108l4-3 4 3-4 4-4-4z" fill="#17181A"/>
+          <path d="M130 112v5c-3 4-8 4-11 1M130 117c3 4 8 4 11 1" stroke="#17181A" stroke-width="2.5" stroke-linecap="round"/>
+          <path d="M72 126c-12-6-22 4-18 14 4 10 18 10 24 2M58 134l12 6M64 128l8 10M78 140l8 8" stroke="#17181A" stroke-width="3" stroke-linecap="round"/>
+          <path d="M188 126c12-6 22 4 18 14-4 10-18 10-24 2M202 134l-12 6M196 128l-8 10M182 140l-8 8" stroke="#17181A" stroke-width="3" stroke-linecap="round"/>
+        </svg>
+        <h3>Оценок пока нет</h3>
+        <p>Прогноз итоговых оценок появится, когда будут получены первые оценки в этом учебном периоде</p>
+      </div>`;
+    return;
+  }
+
+  const isSem = active === 's1' || active === 's2';
+  const mode = isSem ? 'semesters' : 'quarters';
+
+  let headHTML = isSem
+    ? `<div class="finals-table-head semesters">
+         <div class="head-left">Полугодия</div><div class="head-col">I</div><div class="head-col">II</div><div class="head-col">Год</div>
+       </div>`
+    : `<div class="finals-table-head quarters">
+         <div class="head-left">Четверти</div><div class="head-col">I</div><div class="head-col">II</div><div class="head-col">III</div><div class="head-col">IV</div><div class="head-col">Год</div>
+       </div>`;
+
+  const rowsHTML = state.subjects.map((sub, idx)=>{
+    const arr = state.finals[mode][sub] || (isSem ? ['','',''] : ['','','','','']);
+    const cells = arr.map((val, colIdx)=>`
+      <div class="grade-cell ${val!=='' && val!=null ? 'filled':''}" data-final-cell="${esc(sub)}" data-mode="${mode}" data-col="${colIdx}">
+        ${val!=='' && val!=null ? esc(val) : ''}
+      </div>`).join('');
+    return `<div class="finals-row ${mode} ${idx%2===1?'alt':''}">
+      <div class="subject-cell" data-final-subject="${esc(sub)}">${esc(sub)}</div>${cells}
+    </div>`;
+  }).join('');
+
+  card.innerHTML = `${headHTML}<div class="finals-grid">${rowsHTML}</div>`;
+}
+
+/* ================= ВАСИЛИСА ================= */
+function renderProfile(){
+  document.getElementById('profileName').textContent = state.student.name;
+  document.getElementById('profileClass').textContent = state.student.className;
+}
+
+/* ================= РЕДАКТОРЫ ================= */
+function openGradeEditor(gradeId){
+  if(!isEdit()) return;
+  const existing = gradeId ? state.grades.find(g=>g.id === gradeId) : null;
+  const value = existing ? existing.value : 5;
+  const subject = existing ? existing.subject : (state.subjects[0] || '');
+  const type = existing ? existing.type : 'Ответ на уроке';
+  const date = existing ? existing.date : BASE_DATE;
+  const time = existing ? (existing.time || '12:00') : '12:00';
+
+  const html = `
+    <div class="grade-picker" id="gp">
+      ${[2,3,4,5].map(v=>`<button type="button" class="grade-pick ${v===value?'active':''}" data-v="${v}">${v}</button>`).join('')}
+    </div>
+    <label>Предмет<select id="gSubject">${state.subjects.map(s=>`<option ${s===subject?'selected':''}>${esc(s)}</option>`).join('')}</select></label>
+    <label>Тип работы<input id="gType" list="typesList" value="${esc(type || '')}" placeholder="Ответ на уроке">
+      <datalist id="typesList">${WORK_TYPES.map(t=>`<option value="${esc(t)}">`).join('')}</datalist>
+    </label>
+    <label>Дата<input type="date" id="gDate" value="${esc(date)}"></label>
+    <label>Время<input type="time" id="gTime" value="${esc(time)}"></label>
+    <div class="sheet-actions">
+      ${existing?'<button type="button" class="btn danger" id="gDelete">Удалить</button>':''}
+      <div class="sheet-spacer"></div>
+      <button type="button" class="btn" id="gCancel">Отмена</button>
+      <button type="button" class="btn primary" id="gSave">Сохранить</button>
+    </div>`;
+
+  openSheet({
+    title: existing ? 'Редактировать оценку' : 'Новая оценка',
+    contentHTML: html,
+    onMount(sheet, close){
+      let chosen = value;
+      sheet.querySelectorAll('.grade-pick').forEach(btn=>{
+        btn.onclick = ()=>{
+          sheet.querySelectorAll('.grade-pick').forEach(b=>b.classList.remove('active'));
+          btn.classList.add('active');
+          chosen = parseInt(btn.dataset.v, 10);
+        };
+      });
+      sheet.querySelector('#gCancel').onclick = close;
+      sheet.querySelector('#gSave').onclick = ()=>{
+        const subj = sheet.querySelector('#gSubject').value;
+        const tp = sheet.querySelector('#gType').value.trim() || 'Ответ на уроке';
+        const dt = sheet.querySelector('#gDate').value;
+        const tm = sheet.querySelector('#gTime').value || '12:00';
+        if(!subj || !dt) return;
+        if(existing){ existing.value=chosen; existing.subject=subj; existing.type=tp; existing.date=dt; existing.time=tm; }
+        else { state.grades.push({ id:uid(), subject:subj, value:chosen, type:tp, date:dt, time:tm }); }
+        save(); renderAll(); close();
+      };
+      const del = sheet.querySelector('#gDelete');
+      if(del) del.onclick = ()=>{ state.grades = state.grades.filter(g=>g.id!==gradeId); save(); renderAll(); close(); };
+    }
+  });
+}
+
+function openHwEditor(hwId){
+  if(!isEdit()) return;
+  const existing = hwId ? state.homework.find(h=>h.id === hwId) : null;
+  const html = `
+    <label>Предмет<select id="hSub">${state.subjects.map(s=>`<option ${existing&&existing.subject===s?'selected':''}>${esc(s)}</option>`).join('')}</select></label>
+    <label>Задание<textarea id="hText">${esc(existing?existing.text:'')}</textarea></label>
+    <label>Дата<input type="date" id="hDate" value="${esc(existing?existing.date:(state.ui.homeworkDate||'2026-12-30'))}"></label>
+    <label>Время<input type="time" id="hTime" value="${esc(existing?(existing.time||'12:00'):'12:00')}"></label>
+    <div class="sheet-actions">
+      ${existing?'<button type="button" class="btn danger" id="hDel">Удалить</button>':''}
+      <div class="sheet-spacer"></div>
+      <button type="button" class="btn" id="hCancel">Отмена</button>
+      <button type="button" class="btn primary" id="hSave">Сохранить</button>
+    </div>`;
+  openSheet({
+    title: existing ? 'Редактировать задание' : 'Новое задание',
+    contentHTML: html,
+    onMount(sheet, close){
+      sheet.querySelector('#hCancel').onclick = close;
+      sheet.querySelector('#hSave').onclick = ()=>{
+        const sub = sheet.querySelector('#hSub').value;
+        const txt = sheet.querySelector('#hText').value.trim();
+        const dt = sheet.querySelector('#hDate').value;
+        const tm = sheet.querySelector('#hTime').value || '12:00';
+        if(!txt) return;
+        if(existing){ existing.subject=sub; existing.text=txt; existing.date=dt; existing.time=tm; }
+        else { state.homework.push({ id:uid(), subject:sub, text:txt, date:dt, time:tm, done:false }); }
+        save(); renderAll(); close();
+      };
+      const del = sheet.querySelector('#hDel');
+      if(del) del.onclick = ()=>{ state.homework = state.homework.filter(h=>h.id!==hwId); save(); renderAll(); close(); };
+    }
+  });
+}
+
+function openLessonEditor(date, lessonId){
+  if(!isEdit()) return;
+  const list = state.schedule[date] || [];
+  const existing = lessonId ? list.find(l=>l.id === lessonId) : null;
+  const html = `
+    <label>Предмет<select id="lSub">${state.subjects.map(s=>`<option ${existing&&existing.subject===s?'selected':''}>${esc(s)}</option>`).join('')}</select></label>
+    <label>Время (например 13:15—13:55)<input id="lTime" value="${esc(existing?existing.time:'08:30—09:10')}"></label>
+    <label>Кабинет<input id="lRoom" value="${esc(existing?existing.room:'')}" placeholder="301"></label>
+    <div class="sheet-actions">
+      ${existing?'<button type="button" class="btn danger" id="lDel">Удалить</button>':''}
+      <div class="sheet-spacer"></div>
+      <button type="button" class="btn" id="lCancel">Отмена</button>
+      <button type="button" class="btn primary" id="lSave">Сохранить</button>
+    </div>`;
+  openSheet({
+    title: existing ? 'Урок' : `Новое событие — ${fmtDayMonth(date)}`,
+    contentHTML: html,
+    onMount(sheet, close){
+      sheet.querySelector('#lCancel').onclick = close;
+      sheet.querySelector('#lSave').onclick = ()=>{
+        const sub = sheet.querySelector('#lSub').value;
+        const tm = sheet.querySelector('#lTime').value.trim();
+        const rm = sheet.querySelector('#lRoom').value.trim();
+        if(!sub) return;
+        if(existing){ existing.subject=sub; existing.time=tm; existing.room=rm; }
+        else { (state.schedule[date] ||= []).push({ id:uid(), subject:sub, time:tm, room:rm }); }
+        save(); renderSchedule(); close();
+      };
+      const del = sheet.querySelector('#lDel');
+      if(del) del.onclick = ()=>{
+        state.schedule[date] = list.filter(l=>l.id !== lessonId);
+        save(); renderSchedule(); close();
+      };
+    }
+  });
+}
+
+function openFinalCellEditor(sub, mode, colIdx){
+  if(!isEdit()) return;
+  if(!state.finals[mode][sub]) state.finals[mode][sub] = mode==='quarters' ? ['','','','',''] : ['','',''];
+  const arr = state.finals[mode][sub];
+  const cur = arr[colIdx];
+  const labelsQ = ['I четверть','II четверть','III четверть','IV четверть','Год'];
+  const labelsS = ['I полугодие','II полугодие','Год'];
+  const colTitle = mode==='quarters' ? labelsQ[colIdx] : labelsS[colIdx];
+
+  const html = `
+    <div style="text-align:center;color:#858B94;font-size:14px;margin:-6px 0 6px">${esc(sub)} · ${esc(colTitle)}</div>
+    <div class="grade-picker" id="fgPicker">
+      <button type="button" class="grade-pick ${cur===''||cur==null?'active':''}" data-v="">—</button>
+      ${[2,3,4,5].map(v=>`<button type="button" class="grade-pick ${cur===v?'active':''}" data-v="${v}">${v}</button>`).join('')}
+    </div>
+    <div class="sheet-actions">
+      <div class="sheet-spacer"></div>
+      <button type="button" class="btn" id="fgCancel">Отмена</button>
+      <button type="button" class="btn primary" id="fgSave">Сохранить</button>
+    </div>`;
+  openSheet({
+    title:'Оценка', contentHTML:html,
+    onMount(sheet, close){
+      let chosen = cur===''||cur==null ? '' : cur;
+      sheet.querySelectorAll('.grade-pick').forEach(btn=>{
+        btn.onclick = ()=>{
+          sheet.querySelectorAll('.grade-pick').forEach(b=>b.classList.remove('active'));
+          btn.classList.add('active');
+          chosen = btn.dataset.v==='' ? '' : parseInt(btn.dataset.v,10);
+        };
+      });
+      sheet.querySelector('#fgCancel').onclick = close;
+      sheet.querySelector('#fgSave').onclick = ()=>{
+        arr[colIdx] = chosen;
+        save(); renderFinals(); close();
+      };
+    }
+  });
+}
+
+function openStats(){
+  const gs = state.grades;
+  const avg = gs.length ? (gs.reduce((s,g)=>s+g.value,0)/gs.length).toFixed(2) : '—';
+  const counts = {5:0,4:0,3:0,2:0};
+  gs.forEach(g=>{ if(counts[g.value]!==undefined) counts[g.value]++; });
+  const bySubj = {};
+  gs.forEach(g=>{ (bySubj[g.subject] ||= []).push(g.value); });
+  const rows = Object.keys(bySubj).sort().map(sub=>{
+    const a = (bySubj[sub].reduce((x,y)=>x+y,0)/bySubj[sub].length).toFixed(2);
+    return `<div class="subject-stat"><span>${esc(sub)}</span><strong>${a}</strong></div>`;
+  }).join('') || '<div class="empty">Нет данных</div>';
+  const html = `
+    <div class="stat-grid">
+      <div class="stat-box"><div class="stat-num">${avg}</div><div class="stat-label">Средний балл</div></div>
+      <div class="stat-box"><div class="stat-num">${gs.length}</div><div class="stat-label">Всего оценок</div></div>
+      <div class="stat-box"><div class="stat-num">${counts[5]}</div><div class="stat-label">Пятёрок</div></div>
+      <div class="stat-box"><div class="stat-num">${counts[4]}</div><div class="stat-label">Четвёрок</div></div>
+      <div class="stat-box"><div class="stat-num">${counts[3]}</div><div class="stat-label">Троек</div></div>
+      <div class="stat-box"><div class="stat-num">${counts[2]}</div><div class="stat-label">Двоек</div></div>
+    </div>
+    ${rows}
+    <div class="sheet-actions"><div class="sheet-spacer"></div><button class="btn primary" id="sClose">Закрыть</button></div>`;
+  openSheet({ title:'Статистика', contentHTML:html, onMount(sheet, close){ sheet.querySelector('#sClose').onclick = close; } });
+}
+
+function openProfileEditor(){
+  if(!isEdit()) return;
+  const subjList = state.subjects.map(s=>`
+    <div style="display:flex;align-items:center;justify-content:space-between;padding:8px 0;border-bottom:1px solid #EEF1F5">
+      <span style="font-size:14.5px">${esc(s)}</span>
+      <button type="button" class="btn danger" style="padding:5px 9px;font-size:12px" data-rm-sub="${esc(s)}">×</button>
+    </div>`).join('');
+  const html = `
+    <label>Имя<input id="pName" value="${esc(state.student.name)}"></label>
+    <label>Класс<input id="pClass" value="${esc(state.student.className)}"></label>
+    <label>Короткий класс (для Итоговых)<input id="pShort" value="${esc(state.student.shortClass||'11 класс')}"></label>
+    <div style="font-size:13px;font-weight:600;color:#8A909C;margin:8px 0 6px">Предметы</div>
+    <div style="max-height:150px;overflow-y:auto;margin-bottom:10px">${subjList}</div>
+    <label>Добавить предмет<input id="newSubj" placeholder="Название"></label>
+    <div class="sheet-actions">
+      <button type="button" class="btn danger" id="resetAll">Сброс</button>
+      <div class="sheet-spacer"></div>
+      <button type="button" class="btn" id="pCancel">Отмена</button>
+      <button type="button" class="btn primary" id="pSave">Сохранить</button>
+    </div>`;
+  openSheet({
+    title:'Мой профиль', contentHTML:html,
+    onMount(sheet, close){
+      sheet.querySelector('#pCancel').onclick = close;
+      sheet.querySelectorAll('[data-rm-sub]').forEach(btn=>{
+        btn.onclick = ()=>{
+          const sub = btn.dataset.rmSub;
+          state.subjects = state.subjects.filter(s=>s!==sub);
+          delete state.finals.quarters[sub]; delete state.finals.semesters[sub];
+          save(); renderAll(); close(); openProfileEditor();
+        };
+      });
+      sheet.querySelector('#resetAll').onclick = ()=>{
+        if(!confirm('Сбросить все данные?')) return;
+        state = defaultState(); save(); renderAll(); close();
+      };
+      sheet.querySelector('#pSave').onclick = ()=>{
+        state.student.name = sheet.querySelector('#pName').value.trim() || 'Василиса';
+        state.student.className = sheet.querySelector('#pClass').value.trim() || '11 «А» класс';
+        state.student.shortClass = sheet.querySelector('#pShort').value.trim() || '11 класс';
+        const add = sheet.querySelector('#newSubj').value.trim();
+        if(add && !state.subjects.includes(add)){
+          state.subjects.push(add);
+          state.finals.quarters[add] = ['','','','',''];
+          state.finals.semesters[add] = ['','',''];
+        }
+        save(); renderAll(); close();
+      };
+    }
+  });
+}
+
+/* ================= НАВИГАЦИЯ ================= */
+function setPage(page){
+  currentPage = page;
+  document.getElementById('finalsScreen').style.display = 'none';
+  document.getElementById('mainShell').style.display = 'block';
+  document.getElementById('bottomNav').classList.remove('hidden');
+  document.getElementById('appRoot').classList.remove('subpage-open');
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.getElementById('page-' + page).classList.add('active');
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.toggle('active', n.dataset.page === page));
+  document.getElementById('krBtn').style.display = (page==='grades' && isEdit()) ? '' : 'none';
+  renderAll();
+}
+
+function openFinalsScreen(){
+  document.getElementById('mainShell').style.display = 'none';
+  document.getElementById('finalsScreen').style.display = 'block';
+  document.getElementById('bottomNav').classList.add('hidden');
+  document.getElementById('appRoot').classList.add('subpage-open');
+  renderFinals();
+  window.scrollTo({top:0});
+}
+function closeFinalsScreen(){
+  document.getElementById('finalsScreen').style.display = 'none';
+  document.getElementById('mainShell').style.display = 'block';
+  document.getElementById('bottomNav').classList.remove('hidden');
+  document.getElementById('appRoot').classList.remove('subpage-open');
+  renderAll();
+}
+
+function renderAll(){
+  renderFeed();
+  renderSchedule();
+  renderHomework();
+  renderGrades();
+  renderFinals();
+  renderProfile();
+}
+
+/* ================= СОБЫТИЯ ================= */
+document.getElementById('bottomNav').addEventListener('click', e=>{
+  const btn = e.target.closest('.nav-item');
+  if(!btn) return;
+  setPage(btn.dataset.page);
+});
+
+document.getElementById('krBtn').onclick = ()=> openGradeEditor(null);
+document.getElementById('statsBtn').onclick = openStats;
+document.getElementById('finalsBtn').onclick = openFinalsScreen;
+document.getElementById('finalsBack').onclick = closeFinalsScreen;
+document.getElementById('finalsEditSubjectsBtn').onclick = ()=>{ if(isEdit()) openProfileEditor(); };
+document.getElementById('scheduleKrBtn').onclick = ()=> openLessonEditor(state.ui.scheduleDate||BASE_DATE, null);
+document.getElementById('addEventBtn').onclick = ()=> openLessonEditor(state.ui.scheduleDate||BASE_DATE, null);
+document.getElementById('addHwBtn').onclick = ()=> openHwEditor(null);
+document.getElementById('profileLogoBtn').onclick = ()=> { if(isEdit()) openProfileEditor(); };
+
+document.getElementById('periodPills').addEventListener('click', e=>{
+  const pill = e.target.closest('.period-pill');
+  if(!pill) return;
+  state.ui.finalsPeriod = pill.dataset.period;
+  save(); renderFinals();
+});
+
+document.getElementById('finalsCard').addEventListener('click', e=>{
+  if(!isEdit()) return;
+  const cell = e.target.closest('[data-final-cell]');
+  if(cell){ openFinalCellEditor(cell.dataset.finalCell, cell.dataset.mode, parseInt(cell.dataset.col,10)); return; }
+  const subj = e.target.closest('[data-final-subject]');
+  if(subj) openProfileEditor();
+});
+
+document.getElementById('feedList').addEventListener('click', e=>{
+  if(!isEdit()) return;
+  const g = e.target.closest('[data-feed-grade]');
+  if(g){ openGradeEditor(g.dataset.feedGrade); return; }
+  const h = e.target.closest('[data-feed-hw]');
+  if(h){ openHwEditor(h.dataset.feedHw); }
+});
+
+document.getElementById('scheduleStrip').addEventListener('click', e=>{
+  const cal = e.target.closest('[data-cal]');
+  if(cal){ state.ui.scheduleDate = BASE_DATE; save(); renderSchedule(); return; }
+  const btn = e.target.closest('[data-date]');
+  if(btn){ state.ui.scheduleDate = btn.dataset.date; save(); renderSchedule(); }
+});
+document.getElementById('scheduleList').addEventListener('click', e=>{
+  if(!isEdit()) return;
+  const card = e.target.closest('[data-edit-lesson]');
+  if(card) openLessonEditor(card.dataset.date, card.dataset.editLesson);
+});
+
+document.getElementById('hwStrip').addEventListener('click', e=>{
+  const cal = e.target.closest('[data-cal]');
+  if(cal){ state.ui.homeworkDate = '2026-12-30'; save(); renderHomework(); return; }
+  const btn = e.target.closest('[data-date]');
+  if(btn){ state.ui.homeworkDate = btn.dataset.date; save(); renderHomework(); }
+});
+document.getElementById('hwList').addEventListener('click', e=>{
+  const chk = e.target.closest('[data-toggle-hw]');
+  if(chk){
+    if(!isEdit()) return;
+    const h = state.homework.find(x=>x.id === chk.dataset.toggleHw);
+    if(h){ h.done = !h.done; save(); renderHomework(); }
+    return;
+  }
+  if(!isEdit()) return;
+  const card = e.target.closest('[data-edit-hw]');
+  if(card) openHwEditor(card.dataset.editHw);
+});
+
+document.getElementById('gradesList').addEventListener('click', e=>{
+  if(!isEdit()) return;
+  const row = e.target.closest('[data-edit-grade]');
+  if(row) openGradeEditor(row.dataset.editGrade);
+});
+
+document.getElementById('profileMenu').addEventListener('click', e=>{
+  const btn = e.target.closest('[data-action]');
+  if(!btn) return;
+  const act = btn.dataset.action;
+  if(act === 'profile'){ openProfileEditor(); return; }
+  if(act === 'settings'){
+    const html = `
+      <button class="sheet-list-btn" id="lockNowBtn"><span>Заблокировать экран (код)</span><span>→</span></button>
+      <button class="sheet-list-btn" id="toggleEditBtn"><span>Режим редактирования: ${editMode?'вкл':'выкл'}</span><span>→</span></button>
+      <div style="font-size:12.5px;color:#8A909C;text-align:center;margin-top:6px">Скрытый жест: долгое нажатие на заголовок</div>
+      <div class="sheet-actions"><div class="sheet-spacer"></div><button class="btn primary" id="stClose">Закрыть</button></div>`;
+    openSheet({ title:'Настройки', contentHTML:html, onMount(sheet, close){
+      sheet.querySelector('#stClose').onclick = close;
+      sheet.querySelector('#lockNowBtn').onclick = ()=>{ close(); showLockScreen(); };
+      sheet.querySelector('#toggleEditBtn').onclick = ()=>{ close(); toggleEditMode(); };
+    }});
+    return;
+  }
+  if(act === 'help'){
+    openSheet({ title:'Помощь и поддержка', contentHTML:`<p style="text-align:center;color:#6F7684;font-size:14.5px;line-height:1.5">Это демо-версия интерфейса дневника. Все данные хранятся локально в браузере.</p><div class="sheet-actions"><div class="sheet-spacer"></div><button class="btn primary" onclick="this.closest('.overlay').remove()">Понятно</button></div>` });
+    return;
+  }
+  if(act === 'alice'){
+    openSheet({ title:'Настроить Алису', contentHTML:`<p style="text-align:center;color:#6F7684;font-size:14.5px">Голосовой помощник: Василиса.</p><div class="sheet-actions"><div class="sheet-spacer"></div><button class="btn primary" onclick="this.closest('.overlay').remove()">Закрыть</button></div>` });
+    return;
+  }
+  if(act === 'region'){
+    openSheet({ title:'Выбор региона', contentHTML:`<label>Регион<select><option>Москва</option><option>Санкт-Петербург</option><option>Московская область</option></select></label><div class="sheet-actions"><div class="sheet-spacer"></div><button class="btn primary" onclick="this.closest('.overlay').remove()">Сохранить</button></div>` });
+  }
+});
+
+/* ================= ЭКРАН БЛОКИРОВКИ ================= */
+function updateLockDots(){
+  document.querySelectorAll('#lockDots .lock-dot').forEach((dot, idx)=>{
+    dot.classList.toggle('filled', idx < lockDigits.length);
+  });
+}
+function showLockScreen(){
+  lockDigits = '';
+  updateLockDots();
+  document.getElementById('lockScreen').classList.remove('hidden');
+}
+function unlockApp(){
+  document.getElementById('lockScreen').classList.add('hidden');
+  lockDigits = '';
+  updateLockDots();
+}
+document.getElementById('lockKeypad').addEventListener('click', e=>{
+  const key = e.target.closest('[data-key]');
+  if(!key) return;
+  if(lockDigits.length >= 4) return;
+  lockDigits += key.dataset.key;
+  updateLockDots();
+  if(lockDigits.length === 4){
+    setTimeout(()=>{ unlockApp(); showToast('Добро пожаловать, Василиса'); }, 160);
+  }
+});
+document.getElementById('lockExitBtn').onclick = ()=>{ unlockApp(); };
+document.getElementById('lockFpBtn').onclick = ()=>{ unlockApp(); showToast('Вход по отпечатку'); };
+
+/* ================= СКРЫТЫЕ ЖЕСТЫ ================= */
+document.querySelectorAll('.secret-title').forEach(el=> attachLongPress(el, 1000));
+attachTapSecret(document.getElementById('finalsClassSubtitle'), 5, 2500);
+document.querySelectorAll('.page-header, .top-header, .finals-header').forEach(h=>{
+  h.addEventListener('contextmenu', e=> e.preventDefault());
+});
+
+/* ================= INIT ================= */
+document.body.classList.toggle('edit-off', !editMode);
+renderAll();
+setPage('feed');
+showLockScreen();
+</script>
+</body>
+</html>
